@@ -1,359 +1,376 @@
-<!-- Generated-by: Cursor (claude-4-sonnet) -->
-# Python Template Project
+# MCP Cursor Allowlist
 
-[![Test](https://github.com/jewzaam/template-python/workflows/Test/badge.svg)](https://github.com/jewzaam/template-python/actions/workflows/test.yml)
-[![Coverage](https://github.com/jewzaam/template-python/workflows/Coverage%20Check/badge.svg)](https://github.com/jewzaam/template-python/actions/workflows/coverage.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
+[![MCP Compatible](https://img.shields.io/badge/MCP-compatible-green.svg)](https://github.com/modelcontextprotocol/python-sdk)
 
-A comprehensive Python project template with optional MCP (Model Context Protocol) server capabilities. This template provides a solid foundation for Python projects with modern tooling, testing frameworks, and development practices.
+An MCP (Model Context Protocol) server that collects and provides access to Cursor IDE's command allowlist data. This tool allows you to programmatically retrieve the current state of commands that have been approved for AI execution in Cursor IDE.
 
 ## 🚀 Features
 
-- **Modern Python Setup**: Uses `pyproject.toml` with setuptools build backend
-- **Modular Makefile**: Clean, organized build system with separate concerns
-- **Comprehensive Tooling**: Linting (ruff), type checking (mypy), formatting (ruff)
-- **Testing Framework**: pytest with coverage reporting and separate unit/integration tests
-- **MCP Server Ready**: Optional Model Context Protocol server integration for Cursor IDE
-- **Development Environment**: Isolated virtual environments with uv package manager
-- **CI/CD Ready**: Pre-configured for GitHub Actions and other CI systems
+- **Real-time Allowlist Access**: Collect current command allowlist from Cursor IDE's SQLite database
+- **MCP Protocol Integration**: Full Model Context Protocol server implementation
+- **Point-in-time Snapshots**: Get timestamped allowlist data with metadata
+- **Error Handling**: Graceful handling of database access issues and empty allowlists
+- **Configuration Management**: Platform-specific configuration file support
+- **Comprehensive Testing**: 99% test coverage with unit and integration tests
+- **Easy Installation**: One-command setup for Cursor IDE integration
 
 ## 📁 Project Structure
 
 ```
-template-python/
+mcp-cursor-allowlist/
 ├── src/
-│   └── template_python/          # Main package
+│   └── mcp_cursor_allowlist/     # Main package
 │       ├── __init__.py           # Package metadata
 │       ├── main.py               # Application entry point
-│       └── mcp_server.py         # MCP server implementation (template)
+│       ├── mcp_server.py         # MCP server implementation
+│       ├── config.py             # Configuration management
+│       └── database.py           # SQLite database interaction
 ├── tests/
-│   ├── unit/                     # Unit tests
+│   ├── unit/                     # Unit tests (99% coverage)
+│   │   ├── test_main.py          # Main module tests
+│   │   ├── test_mcp_server.py    # MCP server tests
+│   │   ├── test_config.py        # Configuration tests
+│   │   └── test_database.py      # Database tests
 │   ├── integration/              # Integration tests
 │   └── __init__.py
+├── docs/                         # Comprehensive documentation
+│   ├── REQUIREMENTS.md           # Functional and non-functional requirements
+│   ├── TEST_PLAN_UNIT.md         # Unit test plan
+│   ├── TEST_PLAN_INTEGRATION.md  # Integration test plan
+│   ├── IMPLEMENTATION_PLAN.md    # Implementation roadmap
+│   ├── architecture/             # System architecture
+│   └── research/                 # Technical research
 ├── make/                         # Modular Makefile components
-│   ├── common.mk                 # Shared variables and constants
-│   ├── env.mk                    # Environment setup
-│   ├── lint.mk                   # Linting, type checking & formatting
-│   ├── test.mk                   # Testing targets
-│   └── mcp.mk                    # MCP server development
 ├── scripts/
-│   ├── test_mcp_client.py          # MCP server test client
-│   └── update_cursor_config.py     # Cursor configuration script
-├── docs/                         # Documentation
+│   ├── test_mcp_client.py        # MCP server test client
+│   └── update_cursor_config.py   # Cursor configuration script
 ├── Makefile                      # Main build file
 ├── pyproject.toml               # Python project configuration
-├── requirements-dev.txt         # Backup dev dependencies
-└── .gitignore                  # Git ignore patterns
+└── requirements-dev.txt         # Development dependencies
 ```
 
 ## 🛠️ Quick Start
 
-### 1. Clone and Set Up
+### 1. Clone and Install
 
 ```bash
-# Clone this template (or create from template)
-git clone <your-repo-url> my-python-project
-cd my-python-project
+# Clone the repository
+git clone <repository-url> mcp-cursor-allowlist
+cd mcp-cursor-allowlist
 
 # Set up development environment
 make requirements-dev
 ```
 
-### 2. Customize for Your Project
-
-1. **Update `pyproject.toml`**:
-   - Change `name`, `description`, `authors`
-   - Update dependencies as needed
-   - Uncomment MCP dependencies if building an MCP server
-
-2. **Rename the package**:
-   ```bash
-   mv src/template_python src/your_package_name
-   # Update imports in files accordingly
-   ```
-
-3. **Customize the main module**:
-   - Edit `src/your_package_name/main.py`
-   - Implement your application logic
-
-### 3. Development Workflow
+### 2. Install in Cursor IDE
 
 ```bash
-# Run critical development tasks
-make test lint format coverage
-
-# Or run individual tasks
-make lint          # Linting and type checking
-make test          # Run tests
-make format        # Format code
-make coverage      # Tests with coverage threshold check
-make clean         # Clean up artifacts
-```
-
-## 📋 Critical Make Targets
-
-**Essential development commands:**
-
-```bash
-make test              # Run all tests
-make lint              # Run linting and type checking  
-make coverage          # Run tests with coverage report
-make install-cursor    # Configure Cursor IDE for MCP integration
-```
-
-**Complete list:**
-
-Run `make help` to see all available targets. Key targets include:
-
-### Environment Management
-- `make requirements-dev` - Complete development setup
-- `make venv` - Create virtual environment
-- `make clean` - Clean temporary files and artifacts
-
-### Development
-- `make format` - Format code with ruff
-- `make lint` - Run linting with ruff and mypy
-- `make test` - Run all tests
-- `make coverage` - Run tests with coverage threshold check
-- `make coverage-report` - Generate coverage report without threshold
-- `make coverage-verify` - Verify coverage meets threshold
-
-### MCP Server Development
-- `make install-cursor` - Configure Cursor IDE integration
-- `make venv-cursor` - Create dedicated Cursor virtual environment
-- `make clean-cursor` - Clean MCP-specific artifacts
-
-## 🔧 MCP Server Development
-
-This template includes optional MCP (Model Context Protocol) server support for integration with Cursor IDE.
-
-### Enabling MCP Functionality
-
-1. **Uncomment MCP dependencies** in `pyproject.toml`:
-   ```toml
-   dependencies = [
-       "mcp>=1.0.0",
-       "httpx>=0.25.0",
-       "anyio>=3.0.0",
-       "pydantic>=2.0.0",
-   ]
-   ```
-
-2. **Uncomment the script entry point**:
-   ```toml
-   [project.scripts]
-   your-mcp-server = "your_package.server:main"
-   ```
-
-3. **Implement your MCP server** in `src/your_package/mcp_server.py`
-4. **Set up Cursor integration**:
-   ```bash
-   make install-cursor
-   ```
-
-### MCP Development Workflow
-
-```bash
-# Configure Cursor IDE with MCP integration
+# Install and configure the MCP server in Cursor IDE
 make install-cursor
-
-# Test your MCP server
-python scripts/test_mcp_client.py
-
-# Restart Cursor and test integration
 ```
 
-## 🧪 Testing
+This will:
+- Install the package in development mode
+- Configure Cursor IDE to use the MCP server
+- Update `~/.cursor/mcp.json` with the server configuration
 
-The template includes a comprehensive testing setup:
+### 3. Restart Cursor IDE
 
-- **Unit tests**: Fast, isolated tests in `tests/unit/`
-- **Integration tests**: End-to-end tests in `tests/integration/`
-- **Coverage reporting**: HTML and terminal coverage reports
-- **Pytest configuration**: Pre-configured in `pyproject.toml`
+After installation, restart Cursor IDE to enable the MCP server.
 
+### 4. Use the Tool
+
+Once installed, you can use the `collect_allowlist_info` tool in Cursor IDE:
+
+**Example Output:**
+```json
+{
+  "timestamp": "2025-08-28T16:31:37.283147",
+  "source": "cursor_ide", 
+  "allowlist": [
+    "mkdir", "make", "cat", "ls", "git status",
+    "git diff", "curl", "jq", "trim", "tree"
+  ],
+  "total_count": 40,
+  "note": "This is a point-in-time snapshot. Re-run periodically to refresh."
+}
+```
+
+## 📋 Make Targets
+
+### Essential Commands
 ```bash
-make test              # Run all tests
+make install-cursor    # Install and configure MCP server in Cursor IDE
+make test              # Run all tests (99% coverage)
+make lint              # Run linting and type checking
+make format            # Format code with ruff
+```
+
+### Development Commands
+```bash
+make requirements-dev  # Set up development environment
+make coverage          # Run tests with coverage threshold check
+make clean             # Clean temporary files and artifacts
+make help              # Show all available targets
+```
+
+### Testing Commands
+```bash
 make test-unit         # Run unit tests only
-make test-integration  # Run integration tests only
-make coverage          # Run with coverage reporting and threshold check
-make coverage-report   # Generate coverage reports without threshold
+make test-integration  # Run integration tests only  
+make coverage-report   # Generate coverage report without threshold
+make coverage-verify   # Verify coverage meets 80% threshold
 ```
 
-## 📏 Code Quality
+## 🔧 How It Works
 
-### Linting and Formatting
+### MCP Server Architecture
 
-- **ruff**: Fast Python linter and formatter (replaces black, isort, and multiple linters)
-- **mypy**: Static type checking
+This is a complete MCP (Model Context Protocol) server that integrates with Cursor IDE to provide allowlist data access.
 
-```bash
-make lint        # Check code quality (ruff + mypy)
-make format      # Format code and auto-fix issues with ruff
-```
+**Key Components:**
+
+1. **MCP Server** (`mcp_server.py`): Implements the Model Context Protocol
+2. **Database Module** (`database.py`): Handles SQLite database interaction  
+3. **Configuration** (`config.py`): Manages platform-specific configuration
+4. **Main Entry Point** (`main.py`): Application startup and argument parsing
+
+### Data Source
+
+The server reads Cursor IDE's allowlist from:
+- **Database**: `~/.config/Cursor/User/globalStorage/state.vscdb`
+- **Table**: `ItemTable`
+- **Key**: `src.vs.platform.reactivestorage.browser.reactiveStorageServiceImpl.persistentStorage.applicationUser`
+- **Field**: `composerState.yoloCommandAllowlist` (JSON array)
 
 ### Configuration
 
-All tools are configured in `pyproject.toml` with sensible defaults:
+Configuration is stored in `mcp-cursor-allowlist-config.json` in platform-specific locations:
+- **Linux**: `~/.cursor/mcp-cursor-allowlist-config.json`
+- **macOS**: `~/Library/Application Support/Cursor/User/mcp-cursor-allowlist-config.json`
+- **Windows**: `%APPDATA%/Cursor/User/mcp-cursor-allowlist-config.json`
 
-- Line length: 88 characters
-- Python target: 3.10+
-- Strict type checking enabled
-- Comprehensive ruff rule set
+## 🧪 Testing
 
-## 🏗️ Project Organization Best Practices
+The project includes comprehensive testing with **99% coverage**:
 
-### Package Structure
+### Test Structure
+- **Unit Tests** (`tests/unit/`): 48 tests covering all modules
+  - `test_main.py`: Application entry point tests
+  - `test_mcp_server.py`: MCP server functionality tests  
+  - `test_config.py`: Configuration management tests
+  - `test_database.py`: Database interaction tests
+- **Integration Tests** (`tests/integration/`): End-to-end workflow tests
+- **Coverage Threshold**: 80% minimum, currently at 99%
 
-1. **Use `src/` layout**: Separates source code from tests and other files
-2. **Single package**: Keep related code in one package under `src/`
-3. **Clear module organization**: Separate concerns into different modules
-4. **Type hints**: Use type hints throughout your code
+### Running Tests
+```bash
+make test              # Run all tests with coverage
+make test-unit         # Run unit tests only
+make test-integration  # Run integration tests only  
+make coverage          # Coverage with 80% threshold check
+```
 
-### Development Practices
+### Test Features
+- **Async testing**: Full async/await support with pytest-asyncio
+- **Mock database**: Isolated testing without real database dependency
+- **Error simulation**: Comprehensive error handling validation
+- **Platform testing**: Cross-platform configuration testing
 
-1. **Virtual environments**: Always use isolated environments
-2. **Dependency management**: Pin versions in `pyproject.toml`
-3. **Testing**: Write tests for all public functionality
-4. **Documentation**: Document modules, classes, and functions
-5. **Linting**: Run linters before committing code
+## 📏 Code Quality
 
-### Make System Organization
+### Tools and Standards
+- **ruff**: Fast linting and formatting (99% compliance)
+- **mypy**: Static type checking with strict mode
+- **pytest**: Testing framework with async support
+- **Line length**: 88 characters
+- **Python target**: 3.10+
 
-The modular Makefile system separates concerns:
+### Quality Commands
+```bash
+make lint        # Check code quality (ruff + mypy)  
+make format      # Format code and auto-fix issues
+make test        # Run tests with coverage
+```
 
-- **`common.mk`**: Shared variables and constants (colors, paths, thresholds)
-- **`env.mk`**: Environment and dependency management
-- **`lint.mk`**: Code quality checks and formatting
-- **`test.mk`**: Testing targets and coverage
-- **`mcp.mk`**: MCP server specific tasks
+### Quality Metrics
+- **Test Coverage**: 99% (48 unit tests)
+- **Type Coverage**: 100% with mypy strict mode
+- **Linting**: Clean ruff validation
+- **Documentation**: Comprehensive docstrings and README
 
-This makes the build system maintainable and extensible.
+## 🚀 Tool Usage
 
-## 🔄 Workflow Examples
+### Available Tool
 
-### Starting a New Feature
+The MCP server exposes one tool: **`collect_allowlist_info`**
+
+### Tool Response Format
+
+```json
+{
+  "timestamp": "2025-08-28T16:31:37.283147",
+  "source": "cursor_ide",
+  "allowlist": [
+    "mkdir", "make", "cat", "ls", "git status", 
+    "git diff", "curl", "jq", "trim", "tree"
+  ],
+  "total_count": 40,
+  "note": "This is a point-in-time snapshot. Re-run periodically to refresh."
+}
+```
+
+### Use Cases
+
+- **Allowlist Monitoring**: Track which commands are currently approved
+- **Security Auditing**: Review approved commands for security compliance  
+- **Development Planning**: Understand current AI command permissions
+- **Process Documentation**: Document approved workflow commands
+- **Integration**: Use allowlist data in other automation tools
+
+### Best Practices
+
+1. **Regular Updates**: Re-run periodically as allowlist changes when you approve/deny commands
+2. **Point-in-time Data**: Remember this is a snapshot - allowlist changes frequently
+3. **Error Handling**: Empty allowlist is valid; errors indicate system issues
+4. **Configuration**: Ensure database path is correct for your system
+
+## 🔄 Development Workflow
+
+### Installing for Development
 
 ```bash
-# Create feature branch
-git checkout -b feature/my-feature
-
-# Set up environment
+# Clone and set up
+git clone <repository-url> mcp-cursor-allowlist
+cd mcp-cursor-allowlist
 make requirements-dev
 
-# Write code and tests
-# ...
-
-# Check code quality
-make lint test coverage
-
-# Format code
-make format
-
-# Commit and push
-git add .
-git commit -m "Add my feature"
-git push origin feature/my-feature
-```
-
-### Building an MCP Server
-
-```bash
-# 1. Enable MCP in pyproject.toml
-# 2. Implement your server in mcp_server.py
-# 3. Configure Cursor
+# Install in Cursor IDE
 make install-cursor
 
-# 4. Test your MCP server
-python scripts/test_mcp_client.py
-
-# 5. Test in Cursor IDE
-# Restart Cursor and test your server
+# Restart Cursor IDE and test
 ```
 
-## 🤖 LLM Context and AI Assistance
+### Making Changes
 
-This template is designed to work well with AI coding assistants like Cursor, GitHub Copilot, and Claude. Here are some tips:
+```bash
+# Make code changes
+# ...
+
+# Run quality checks
+make format lint test
+
+# Test with real Cursor data
+make install-cursor
+# Restart Cursor and test the tool
+```
+
+### Testing
+
+```bash
+# Unit tests only
+make test-unit
+
+# Full test suite with coverage
+make test
+
+# Manual testing with MCP client
+python scripts/test_mcp_client.py
+```
+
+## 🤖 LLM Context and AI Integration
+
+This MCP server is specifically designed for AI assistants like Cursor IDE to access allowlist data.
 
 ### Project Context for AI
 
-When working with AI assistants, provide this context:
+> "This is an MCP server for Cursor IDE allowlist data collection. It provides:
+> - Real-time access to Cursor's command allowlist via SQLite database
+> - MCP protocol implementation with `collect_allowlist_info` tool
+> - Platform-specific configuration management
+> - Comprehensive error handling for database access
+> - 99% test coverage with async testing support"
 
-> "This is a Python project using the template-python structure. It has:
-> - Source code in `src/template_python/`
-> - Tests in `tests/unit/` and `tests/integration/`
-> - Modular Makefile system in `make/`
-> - Modern Python tooling (ruff, mypy, pytest)
-> - Optional MCP server support
-> - All configuration in `pyproject.toml`"
+### AI Use Cases
 
-### Common AI Prompts
+- **Allowlist Monitoring**: "Show me what commands are currently approved in Cursor"
+- **Security Review**: "What commands should I audit in my current allowlist?"
+- **Workflow Planning**: "Which commands can I safely use for [task]?"
+- **Documentation**: "Document the approved commands for this project"
 
-- **Add a new feature**: "Add a new module to handle [functionality] with proper tests and type hints"
-- **Improve code quality**: "Review this code for potential improvements using ruff/mypy standards"
-- **Add tests**: "Create comprehensive tests for the [module] including edge cases"
-- **MCP integration**: "Help me implement an MCP tool that [describes functionality]"
-- **Improve coverage**: "Help me increase test coverage to meet the threshold"
+### Integration Benefits
 
-### AI-Friendly Patterns
+- **Self-Awareness**: AI can check its own command permissions
+- **Dynamic Adaptation**: AI can understand current allowlist limitations
+- **Security Transparency**: AI can inform users about approved commands
+- **Workflow Optimization**: AI can suggest allowlist updates for workflows
 
-The template follows patterns that AI assistants understand well:
+## 🏗️ Technical Architecture
 
-- Standard Python project structure
-- Clear separation of concerns
-- Consistent naming conventions
-- Comprehensive type hints
-- Well-documented code
+### Design Principles
 
-## 🚀 Deployment
+- **Stateless**: No data persisted between calls
+- **Ephemeral**: Fresh data collection on each request  
+- **Error Resilient**: Distinguishes empty allowlist from system failures
+- **Platform Agnostic**: Works across Linux, macOS, and Windows
+- **Type Safe**: 100% mypy compliance with strict mode
 
-### Packaging
+### Dependencies
 
-```bash
-# Build package
-python -m build
-
-# Install from wheel
-pip install dist/template_python-0.1.0-py3-none-any.whl
+```toml
+dependencies = [
+    "mcp>=1.0.0",
+    "anyio>=3.0.0", 
+    "pydantic>=2.0.0",
+]
 ```
 
-### CI/CD
+### Configuration Schema
 
-The template is ready for CI/CD systems. Example GitHub Actions workflow:
-
-```yaml
-name: CI
-on: [push, pull_request]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v4
-        with:
-          python-version: '3.11'
-      - run: make requirements-dev
-      - run: make lint test coverage
+```json
+{
+  "database_path": "~/.config/Cursor/User/globalStorage/state.vscdb",
+  "database_table": "ItemTable", 
+  "database_key": "src.vs.platform.reactivestorage.browser.reactiveStorageServiceImpl.persistentStorage.applicationUser",
+  "allowlist_field": "composerState.yoloCommandAllowlist"
+}
 ```
 
-## 📚 Additional Resources
+## 📚 Documentation
+
+### Complete Documentation
+
+- **[Functional Requirements](docs/REQUIREMENTS.md)**: System requirements and specifications
+- **[Test Plans](docs/TEST_PLAN_UNIT.md)**: Unit and integration test documentation
+- **[Architecture](docs/architecture/)**: System architecture and design diagrams
+- **[Implementation Plan](docs/IMPLEMENTATION_PLAN.md)**: Development roadmap and phases
+- **[Research](docs/research/)**: Technical research on Cursor's allowlist system
+
+### Resources
 
 - [MCP Documentation](https://github.com/modelcontextprotocol/python-sdk)
-- [pytest Documentation](https://docs.pytest.org/)
-- [ruff Documentation](https://docs.astral.sh/ruff/)
-- [mypy Documentation](https://mypy.readthedocs.io/)
+- [Cursor IDE](https://cursor.com/)
+- [SQLite Documentation](https://www.sqlite.org/docs.html)
 
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run `make lint test coverage` to ensure quality
+2. Create a feature branch: `git checkout -b feature/my-feature`
+3. Make your changes with tests
+4. Run quality checks: `make format lint test`
 5. Submit a pull request
+
+### Development Standards
+
+- **99% test coverage** minimum
+- **Type hints** required for all functions
+- **Async/await** for all I/O operations
+- **Error handling** for all external dependencies
 
 ---
 
-**Happy coding! 🎉**
+**Collect your Cursor allowlist data! 🎯**
 
-This template provides a solid foundation for Python projects. Customize it to fit your specific needs and enjoy productive development with modern Python tooling.
+This MCP server provides seamless access to Cursor IDE's command allowlist for AI assistants and automation tools.

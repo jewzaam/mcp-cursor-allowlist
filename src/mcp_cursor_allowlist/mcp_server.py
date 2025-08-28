@@ -1,0 +1,153 @@
+"""
+MCP Cursor Allowlist Server.
+
+Simple MCP server to collect information about what tool calls are currently allowlisted in Cursor IDE.
+"""
+
+import asyncio
+import json
+import logging
+from datetime import datetime
+from typing import Any
+
+from mcp.server import Server
+from mcp.server.models import InitializationOptions
+from mcp.server.stdio import stdio_server
+from mcp.types import (
+    TextContent,
+    Tool,
+)
+
+from .database import CursorDatabaseError, get_allowlist_from_database
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# Create server instance
+server = Server("mcp-cursor-allowlist")
+
+
+def get_current_allowlist() -> dict[str, Any]:
+    """
+    Get the current allowlist state from Cursor IDE database.
+
+    Returns:
+        dict: Structured allowlist data with timestamp and metadata
+
+    Raises:
+        RuntimeError: When allowlist data is unavailable (system failure)
+
+    Note:
+        This function is stateless and ephemeral - no data is stored between calls.
+        Empty allowlist (no commands) is a valid state, distinct from system failure.
+        Reads directly from Cursor IDE's SQLite database.
+    """
+    try:
+        # Get allowlist commands from actual Cursor IDE database
+        allowlist_commands = get_allowlist_from_database()
+
+        # Always generate fresh timestamp (stateless operation)
+        current_timestamp = datetime.now().isoformat()
+
+        # Structured response format
+        return {
+            "timestamp": current_timestamp,
+            "source": "cursor_ide",
+            "allowlist": allowlist_commands,
+            "total_count": len(allowlist_commands),
+            "note": "This is a point-in-time snapshot. Re-run periodically to refresh.",
+        }
+
+    except CursorDatabaseError as e:
+        # Log the actual error for debugging
+        logger.error("Failed to collect allowlist data from Cursor database: %s", str(e))
+
+        # Raise a clear error to distinguish from empty allowlist
+        raise RuntimeError(
+            f"Unable to access Cursor IDE allowlist data: {e}. "
+            "This indicates a system failure, not an empty allowlist."
+        ) from e
+    except Exception as e:
+        # Log unexpected errors
+        logger.error("Unexpected error collecting allowlist data: %s", str(e))
+
+        # Raise a clear error to distinguish from empty allowlist
+        raise RuntimeError(
+            "Unable to access Cursor IDE allowlist data due to unexpected error. "
+            "This indicates a system failure, not an empty allowlist."
+        ) from e
+
+
+def get_current_allowlist_empty() -> dict[str, Any]:
+    """
+    Simulate getting an empty allowlist (for testing).
+
+    This demonstrates the difference between empty allowlist and system failure.
+    """
+    return {
+        "timestamp": datetime.now().isoformat(),
+        "source": "cursor_ide",
+        "allowlist": [],  # Empty list - valid state
+        "total_count": 0,
+        "note": "No commands currently allowlisted. This is a valid empty state.",
+    }
+
+
+@server.list_tools()
+async def handle_list_tools() -> list[Tool]:
+    """List available tools for collecting Cursor allowlist information."""
+    return [
+        Tool(
+            name="collect_allowlist_info",
+            description="Collect current Cursor tool allowlist information at this point in time. This captures which AI tools are currently approved for automatic execution in Cursor IDE. Since allowlists change as you approve/deny tools during development, this should be run periodically to keep the allowlist data current.",
+            inputSchema={
+                "type": "object",
+                "properties": {},
+                "required": [],
+            },
+        ),
+    ]
+
+
+@server.call_tool()
+async def handle_call_tool(name: str, arguments: dict[str, Any] | None) -> list[TextContent]:
+    """Handle tool calls for allowlist collection."""
+    logger.info("Handling tool call: %s with arguments: %s", name, arguments)
+
+    if name == "collect_allowlist_info":
+        result = get_current_allowlist()
+        return [TextContent(type="text", text=json.dumps(result, indent=2))]
+
+    error_msg = f"Unknown tool: {name}"
+    raise ValueError(error_msg)
+
+
+async def main() -> None:
+    """Run the MCP server."""
+    logger.info("Starting MCP Cursor Allowlist server...")
+
+    async with stdio_server() as (read_stream, write_stream):
+        await server.run(
+            read_stream,
+            write_stream,
+            InitializationOptions(
+                server_name="mcp-cursor-allowlist",
+                server_version="0.1.0",
+                capabilities=server.get_capabilities(
+                    notification_options=type(
+                        "NotificationOptions", (), {"tools_changed": False}
+                    )(),
+                    experimental_capabilities={},
+                ),
+            ),
+        )
+
+
+def main_sync() -> None:
+    """Synchronous entry point for the MCP server."""
+    asyncio.run(main())
+
+
+if __name__ == "__main__":
+    main_sync()

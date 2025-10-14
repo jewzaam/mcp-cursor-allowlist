@@ -13,7 +13,7 @@ test-unit: requirements-dev ## Run unit tests only
 	@printf "$(GREEN)✅ Unit tests completed$(RESET)\n"
 
 test-integration: requirements-dev ## Run integration tests only
-	@$(VENV_PYTHON) -m pytest tests/integration/ -v $(ARGS)
+	@$(VENV_PYTHON) -m pytest tests/integration/ -v $(ARGS) || [ $$? -eq 5 ]
 	@printf "$(GREEN)✅ Integration tests completed$(RESET)\n"
 
 coverage-report: requirements-dev ## Run tests with coverage report (no threshold check)

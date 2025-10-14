@@ -9,11 +9,13 @@ An MCP (Model Context Protocol) server that collects and provides access to Curs
 ## 🚀 Features
 
 - **Real-time Allowlist Access**: Collect current command allowlist from Cursor IDE's SQLite database
+- **CLI Sync Tool**: Sync Cursor UI allowlist to global CLI configuration with merge or reset modes
 - **MCP Protocol Integration**: Full Model Context Protocol server implementation
 - **Point-in-time Snapshots**: Get timestamped allowlist data with metadata
 - **Error Handling**: Graceful handling of database access issues and empty allowlists
 - **Configuration Management**: Platform-specific configuration file support
-- **Comprehensive Testing**: 99% test coverage with unit and integration tests
+- **Automatic Backups**: Timestamped backups before modifying CLI configuration
+- **Comprehensive Testing**: 93% test coverage with unit and integration tests
 - **Easy Installation**: One-command setup for Cursor IDE integration
 
 ## 📁 Project Structure
@@ -80,9 +82,13 @@ This will:
 
 After installation, restart Cursor IDE to enable the MCP server.
 
-### 4. Use the Tool
+### 4. Use the Tools
 
-Once installed, you can use the `collect_allowlist_info` tool in Cursor IDE:
+Once installed, you can use the MCP tools in Cursor IDE:
+
+#### Collect Allowlist Info
+
+Use `collect_allowlist_info` to view current approved commands:
 
 **Example Output:**
 ```json
@@ -97,6 +103,40 @@ Once installed, you can use the `collect_allowlist_info` tool in Cursor IDE:
   "note": "This is a point-in-time snapshot. Re-run periodically to refresh."
 }
 ```
+
+#### Sync to CLI Configuration
+
+Use `sync_allowlist_to_cli` to copy approved commands to Cursor CLI:
+
+**Merge Mode** (default - adds to existing CLI permissions):
+```json
+{
+  "mode": "merge"
+}
+```
+
+**Reset Mode** (replaces CLI permissions with only UI allowlist):
+```json
+{
+  "mode": "reset",
+  "create_backup": true
+}
+```
+
+**Example Response:**
+```json
+{
+  "success": true,
+  "mode": "merge",
+  "original_count": 10,
+  "new_count": 15,
+  "added_count": 5,
+  "config_path": "/home/user/.cursor/cli-config.json",
+  "backup_path": "/tmp/cursor-cli-config.backup.20251014_120000.json"
+}
+```
+
+**Note:** Backups are stored in `/tmp/` for automatic system cleanup, preventing accumulation while still providing recovery during the session.
 
 ## 📋 Make Targets
 
@@ -203,12 +243,23 @@ make test        # Run tests with coverage
 
 ## 🚀 Tool Usage
 
-### Available Tool
+### Available Tools
 
-The MCP server exposes one tool: **`collect_allowlist_info`**
+The MCP server exposes two tools:
 
-### Tool Response Format
+1. **`collect_allowlist_info`** - Collect current Cursor UI allowlist
+2. **`sync_allowlist_to_cli`** - Sync allowlist to Cursor CLI configuration
 
+### Tool 1: collect_allowlist_info
+
+Retrieves the current allowlist from Cursor IDE's database.
+
+**Input Schema:**
+```json
+{}  // No parameters required
+```
+
+**Response Format:**
 ```json
 {
   "timestamp": "2025-08-28T16:31:37.283147",
@@ -222,20 +273,72 @@ The MCP server exposes one tool: **`collect_allowlist_info`**
 }
 ```
 
+### Tool 2: sync_allowlist_to_cli
+
+Syncs the Cursor UI allowlist to the global CLI configuration file (`~/.cursor/cli-config.json`).
+
+**Input Schema:**
+```json
+{
+  "mode": "merge",           // "merge" (add to existing) or "reset" (replace all)
+  "create_backup": true      // Create timestamped backup before modifying
+}
+```
+
+**Response Format (Success):**
+```json
+{
+  "success": true,
+  "mode": "merge",
+  "original_count": 10,
+  "new_count": 15,
+  "added_count": 5,
+  "removed_count": 0,
+  "config_path": "/home/user/.cursor/cli-config.json",
+  "backup_path": "/tmp/cursor-cli-config.backup.20251014_120000.json",
+  "synced_commands": ["Shell(ls)", "Shell(cat)", ...],
+  "source_timestamp": "2025-10-14T12:00:00",
+  "source": "cursor_ui_database"
+}
+```
+
+**Backup Location:** Backups are stored in `/tmp/` to avoid accumulation and allow automatic system cleanup while remaining available for recovery during the session.
+
+**Modes:**
+- **merge**: Adds UI allowlist commands to existing CLI permissions (default)
+- **reset**: Replaces all CLI permissions with only the UI allowlist commands
+
 ### Use Cases
 
+**Allowlist Collection:**
 - **Allowlist Monitoring**: Track which commands are currently approved
 - **Security Auditing**: Review approved commands for security compliance  
 - **Development Planning**: Understand current AI command permissions
 - **Process Documentation**: Document approved workflow commands
 - **Integration**: Use allowlist data in other automation tools
 
+**CLI Sync:**
+- **CLI Configuration**: Apply UI-approved commands to CLI automatically
+- **Consistency**: Keep UI and CLI permissions in sync
+- **Backup & Safety**: Automatic backups before modifying CLI config
+- **Workflow Migration**: Easily copy working UI permissions to CLI
+- **Team Setup**: Share consistent command permissions across environments
+
 ### Best Practices
 
+**Allowlist Collection:**
 1. **Regular Updates**: Re-run periodically as allowlist changes when you approve/deny commands
 2. **Point-in-time Data**: Remember this is a snapshot - allowlist changes frequently
 3. **Error Handling**: Empty allowlist is valid; errors indicate system issues
 4. **Configuration**: Ensure database path is correct for your system
+
+**CLI Sync:**
+1. **Use Merge Mode First**: Start with merge mode to preserve existing CLI permissions
+2. **Reset with Care**: Reset mode removes all CLI permissions not in UI allowlist
+3. **Backups Enabled**: Always keep `create_backup: true` for safety
+4. **Review Changes**: Check `/tmp/cursor-cli-config.backup.*` if you need to revert changes
+5. **Sync Regularly**: Keep UI and CLI in sync as you approve new commands
+6. **Backup Cleanup**: Backups in `/tmp/` are automatically cleaned by the system
 
 ## 🔄 Development Workflow
 
@@ -286,12 +389,14 @@ This MCP server is specifically designed for AI assistants like Cursor IDE to ac
 
 ### Project Context for AI
 
-> "This is an MCP server for Cursor IDE allowlist data collection. It provides:
+> "This is an MCP server for Cursor IDE allowlist data collection and synchronization. It provides:
 > - Real-time access to Cursor's command allowlist via SQLite database
-> - MCP protocol implementation with `collect_allowlist_info` tool
+> - MCP protocol implementation with `collect_allowlist_info` and `sync_allowlist_to_cli` tools
+> - CLI configuration sync with merge and reset modes
 > - Platform-specific configuration management
+> - Automatic backup creation before CLI modifications
 > - Comprehensive error handling for database access
-> - 99% test coverage with async testing support"
+> - 93% test coverage with async testing support"
 
 ### AI Use Cases
 
@@ -299,6 +404,9 @@ This MCP server is specifically designed for AI assistants like Cursor IDE to ac
 - **Security Review**: "What commands should I audit in my current allowlist?"
 - **Workflow Planning**: "Which commands can I safely use for [task]?"
 - **Documentation**: "Document the approved commands for this project"
+- **CLI Setup**: "Sync my UI-approved commands to Cursor CLI configuration"
+- **Permission Migration**: "Copy my working UI permissions to CLI in merge mode"
+- **Clean Setup**: "Reset CLI to only use my current UI allowlist"
 
 ### Integration Benefits
 

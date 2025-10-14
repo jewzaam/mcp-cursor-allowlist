@@ -19,8 +19,12 @@ from mcp_cursor_allowlist.mcp_server import (
 class TestResponseHandling:
     """Response Handling - JSON Response Tests."""
 
-    def test_resp_01_collect_allowlist_info_returns_valid_json_response(self):
+    @patch("mcp_cursor_allowlist.mcp_server.get_allowlist_from_database")
+    def test_resp_01_collect_allowlist_info_returns_valid_json_response(self, mock_get_db):
         """RESP-01: collect_allowlist_info returns valid JSON response."""
+        # Mock database to return test data (plain commands, no Shell() wrapper)
+        mock_get_db.return_value = ["ls", "cat", "pwd"]
+
         result = get_current_allowlist()
 
         # Should be valid dict that can be JSON serialized
@@ -30,8 +34,12 @@ class TestResponseHandling:
         assert isinstance(result, dict)
         assert result == parsed_back
 
-    def test_resp_02_response_contains_allowlist_data_from_cursor_ide(self):
+    @patch("mcp_cursor_allowlist.mcp_server.get_allowlist_from_database")
+    def test_resp_02_response_contains_allowlist_data_from_cursor_ide(self, mock_get_db):
         """RESP-02: Response contains allowlist data from Cursor IDE."""
+        # Mock database to return test data (plain commands, no Shell() wrapper)
+        mock_get_db.return_value = ["ls", "cat", "pwd"]
+
         result = get_current_allowlist()
 
         assert "allowlist" in result
@@ -43,8 +51,14 @@ class TestResponseHandling:
             assert isinstance(command, str)
             assert len(command) > 0
 
-    def test_resp_03_response_includes_timestamp_indicating_when_data_was_collected(self):
+    @patch("mcp_cursor_allowlist.mcp_server.get_allowlist_from_database")
+    def test_resp_03_response_includes_timestamp_indicating_when_data_was_collected(
+        self, mock_get_db
+    ):
         """RESP-03: Response includes timestamp indicating when data was collected."""
+        # Mock database to return test data (plain commands, no Shell() wrapper)
+        mock_get_db.return_value = ["ls", "cat", "pwd"]
+
         result = get_current_allowlist()
 
         assert "timestamp" in result
@@ -58,8 +72,12 @@ class TestResponseHandling:
         time_diff = datetime.now() - parsed_timestamp
         assert time_diff.total_seconds() < 10
 
-    def test_resp_04_response_includes_source_identifier_indicating_data_origin(self):
+    @patch("mcp_cursor_allowlist.mcp_server.get_allowlist_from_database")
+    def test_resp_04_response_includes_source_identifier_indicating_data_origin(self, mock_get_db):
         """RESP-04: Response includes source identifier indicating data origin."""
+        # Mock database to return test data (plain commands, no Shell() wrapper)
+        mock_get_db.return_value = ["ls", "cat", "pwd"]
+
         result = get_current_allowlist()
 
         assert "source" in result
@@ -115,8 +133,12 @@ class TestErrorHandling:
 class TestStatelessOperation:
     """Stateless Operation - Ephemeral System Tests."""
 
-    def test_state_01_system_maintains_no_state_in_memory_between_requests(self):
+    @patch("mcp_cursor_allowlist.mcp_server.get_allowlist_from_database")
+    def test_state_01_system_maintains_no_state_in_memory_between_requests(self, mock_get_db):
         """STATE-01: System maintains no state in memory between requests."""
+        # Mock database to return test data (plain commands, no Shell() wrapper)
+        mock_get_db.return_value = ["ls", "cat", "pwd"]
+
         # Multiple calls should be independent
         result1 = get_current_allowlist()
         result2 = get_current_allowlist()
@@ -128,10 +150,14 @@ class TestStatelessOperation:
         assert result1["allowlist"] == result2["allowlist"]
         assert result1["source"] == result2["source"]
 
-    def test_state_02_system_saves_no_data_to_disk(self):
+    @patch("mcp_cursor_allowlist.mcp_server.get_allowlist_from_database")
+    def test_state_02_system_saves_no_data_to_disk(self, mock_get_db):
         """STATE-02: System saves no data to disk."""
         import os
         import tempfile
+
+        # Mock database to return test data (plain commands, no Shell() wrapper)
+        mock_get_db.return_value = ["ls", "cat", "pwd"]
 
         # Monitor file system operations during function call
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -149,8 +175,12 @@ class TestStatelessOperation:
             # No new files should be created
             assert initial_files == final_files
 
-    def test_state_03_system_operates_as_ephemeral_and_transient_service(self):
+    @patch("mcp_cursor_allowlist.mcp_server.get_allowlist_from_database")
+    def test_state_03_system_operates_as_ephemeral_and_transient_service(self, mock_get_db):
         """STATE-03: System operates as ephemeral and transient service."""
+        # Mock database to return fresh list each time (plain commands, no Shell() wrapper)
+        mock_get_db.side_effect = lambda: ["ls", "cat", "pwd"]
+
         # Function should not create persistent objects or caches
         result1 = get_current_allowlist()
 
@@ -229,8 +259,12 @@ class TestMCPIntegration:
         assert "cursor" in description.lower()
 
     @pytest.mark.asyncio
-    async def test_handle_call_tool_collect_allowlist_info(self):
+    @patch("mcp_cursor_allowlist.mcp_server.get_allowlist_from_database")
+    async def test_handle_call_tool_collect_allowlist_info(self, mock_get_db):
         """Test that handle_call_tool works for collect_allowlist_info."""
+        # Mock database to return test data (plain commands, no Shell() wrapper)
+        mock_get_db.return_value = ["ls", "cat", "pwd"]
+
         result = await handle_call_tool("collect_allowlist_info", {})
 
         assert len(result) == 1

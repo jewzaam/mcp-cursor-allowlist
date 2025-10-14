@@ -18,6 +18,7 @@ from mcp.types import (
     Tool,
 )
 
+from .cli_config import CLIConfigError, sync_allowlist_to_cli
 from .database import CursorDatabaseError, get_allowlist_from_database
 
 # Configure logging
@@ -94,6 +95,64 @@ def get_current_allowlist_empty() -> dict[str, Any]:
     }
 
 
+def sync_allowlist_from_ui_to_cli(
+    mode: str = "merge", create_backup: bool = True
+) -> dict[str, Any]:
+    """
+    Sync the current allowlist from Cursor UI to CLI configuration.
+
+    Args:
+        mode: Sync mode - either "merge" (add to existing) or "reset" (replace existing).
+            Defaults to "merge".
+        create_backup: Whether to create a backup before modifying. Defaults to True.
+
+    Returns:
+        dict: Structured sync result with success status and metadata
+
+    Note:
+        All arguments are optional with sensible defaults.
+    """
+    try:
+        # Get current allowlist from Cursor UI database
+        allowlist_data = get_current_allowlist()
+        allowlist = allowlist_data["allowlist"]
+
+        if not allowlist:
+            return {
+                "success": False,
+                "error": "No commands in current allowlist. Approve some commands in Cursor UI first.",
+                "allowlist_count": 0,
+            }
+
+        # Sync to CLI config
+        result = sync_allowlist_to_cli(allowlist, mode, create_backup)
+
+        # Add source information
+        result["source_timestamp"] = allowlist_data["timestamp"]
+        result["source"] = "cursor_ui_database"
+
+        return result
+
+    except CursorDatabaseError as e:
+        logger.error("Failed to read allowlist from database: %s", str(e))
+        return {
+            "success": False,
+            "error": f"Failed to read Cursor UI allowlist: {e}",
+        }
+    except CLIConfigError as e:
+        logger.error("Failed to update CLI config: %s", str(e))
+        return {
+            "success": False,
+            "error": f"Failed to update CLI config: {e}",
+        }
+    except Exception as e:
+        logger.error("Unexpected error syncing allowlist: %s", str(e))
+        return {
+            "success": False,
+            "error": f"Unexpected error during sync: {e}",
+        }
+
+
 @server.list_tools()
 async def handle_list_tools() -> list[Tool]:
     """List available tools for collecting Cursor allowlist information."""
@@ -107,6 +166,27 @@ async def handle_list_tools() -> list[Tool]:
                 "required": [],
             },
         ),
+        Tool(
+            name="sync_allowlist_to_cli",
+            description="Sync the current Cursor UI allowlist to the global Cursor CLI configuration (~/.cursor/cli-config.json). This makes approved commands available when using Cursor from the command line. Use 'merge' mode to add to existing CLI permissions, or 'reset' mode to replace them entirely with only the current UI allowlist.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "enum": ["merge", "reset"],
+                        "description": "Sync mode: 'merge' adds to existing CLI permissions, 'reset' replaces them with only the UI allowlist",
+                        "default": "merge",
+                    },
+                    "create_backup": {
+                        "type": "boolean",
+                        "description": "Create a timestamped backup in /tmp/ before modifying (automatic system cleanup)",
+                        "default": True,
+                    },
+                },
+                "required": [],
+            },
+        ),
     ]
 
 
@@ -117,6 +197,13 @@ async def handle_call_tool(name: str, arguments: dict[str, Any] | None) -> list[
 
     if name == "collect_allowlist_info":
         result = get_current_allowlist()
+        return [TextContent(type="text", text=json.dumps(result, indent=2))]
+
+    if name == "sync_allowlist_to_cli":
+        args = arguments or {}
+        mode = args.get("mode", "merge")
+        create_backup = args.get("create_backup", True)
+        result = sync_allowlist_from_ui_to_cli(mode, create_backup)
         return [TextContent(type="text", text=json.dumps(result, indent=2))]
 
     error_msg = f"Unknown tool: {name}"

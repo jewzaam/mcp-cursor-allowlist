@@ -186,10 +186,15 @@ class TestMCPIntegration:
         """MCP-01: MCP server implements Model Context Protocol correctly."""
         tools = await handle_list_tools()
 
-        assert len(tools) == 1
-        assert tools[0].name == "collect_allowlist_info"
-        assert "Collect current Cursor tool allowlist" in tools[0].description
-        assert tools[0].inputSchema is not None
+        assert len(tools) == 2
+        tool_names = [tool.name for tool in tools]
+        assert "collect_allowlist_info" in tool_names
+        assert "sync_allowlist_to_cli" in tool_names
+
+        # Check that both tools have proper schemas
+        for tool in tools:
+            assert tool.inputSchema is not None
+            assert len(tool.description) > 0
 
     @pytest.mark.asyncio
     async def test_tool_01_server_exposes_tool_named_collect_allowlist_info(self):
@@ -236,6 +241,109 @@ class TestMCPIntegration:
         assert "timestamp" in data
         assert "allowlist" in data
         assert "total_count" in data
+
+    @pytest.mark.asyncio
+    async def test_handle_call_tool_sync_allowlist_to_cli_merge(self):
+        """Test that handle_call_tool works for sync_allowlist_to_cli in merge mode."""
+        with (
+            patch("mcp_cursor_allowlist.mcp_server.get_current_allowlist") as mock_get_allowlist,
+            patch("mcp_cursor_allowlist.mcp_server.sync_allowlist_to_cli") as mock_sync,
+        ):
+            # Mock the allowlist data - plain commands from database (no Shell() wrapper)
+            mock_get_allowlist.return_value = {
+                "timestamp": "2025-10-14T12:00:00",
+                "source": "cursor_ide",
+                "allowlist": ["ls", "cat"],
+                "total_count": 2,
+            }
+
+            # Mock the sync result - wrapped commands in output
+            mock_sync.return_value = {
+                "success": True,
+                "mode": "merge",
+                "original_count": 1,
+                "new_count": 2,
+                "added_count": 1,
+                "removed_count": 0,
+                "config_path": "/home/user/.cursor/cli-config.json",
+                "backup_path": None,
+                "synced_commands": ["Shell(cat)", "Shell(ls)"],
+            }
+
+            result = await handle_call_tool("sync_allowlist_to_cli", {"mode": "merge"})
+
+            assert len(result) == 1
+            assert result[0].type == "text"
+
+            # Parse the JSON response
+            data = json.loads(result[0].text)
+            assert data["success"] is True
+            assert data["mode"] == "merge"
+            assert data["added_count"] == 1
+            assert "source_timestamp" in data
+
+            # Verify the sync function was called with plain commands (no Shell() wrapper)
+            mock_sync.assert_called_once_with(["ls", "cat"], "merge", True)
+
+    @pytest.mark.asyncio
+    async def test_handle_call_tool_sync_allowlist_to_cli_reset(self):
+        """Test that handle_call_tool works for sync_allowlist_to_cli in reset mode."""
+        with (
+            patch("mcp_cursor_allowlist.mcp_server.get_current_allowlist") as mock_get_allowlist,
+            patch("mcp_cursor_allowlist.mcp_server.sync_allowlist_to_cli") as mock_sync,
+        ):
+            # Mock the allowlist data - plain commands from database (no Shell() wrapper)
+            mock_get_allowlist.return_value = {
+                "timestamp": "2025-10-14T12:00:00",
+                "source": "cursor_ide",
+                "allowlist": ["ls"],
+                "total_count": 1,
+            }
+
+            # Mock the sync result - wrapped commands in output
+            mock_sync.return_value = {
+                "success": True,
+                "mode": "reset",
+                "original_count": 5,
+                "new_count": 1,
+                "added_count": 1,
+                "removed_count": 5,
+                "config_path": "/home/user/.cursor/cli-config.json",
+                "backup_path": "/home/user/.cursor/cli-config.backup.20251014.json",
+                "synced_commands": ["Shell(ls)"],
+            }
+
+            result = await handle_call_tool(
+                "sync_allowlist_to_cli", {"mode": "reset", "create_backup": True}
+            )
+
+            assert len(result) == 1
+            data = json.loads(result[0].text)
+            assert data["success"] is True
+            assert data["mode"] == "reset"
+            assert data["removed_count"] == 5
+
+            # Verify the sync function was called with plain commands (no Shell() wrapper)
+            mock_sync.assert_called_once_with(["ls"], "reset", True)
+
+    @pytest.mark.asyncio
+    async def test_handle_call_tool_sync_empty_allowlist(self):
+        """Test that sync tool handles empty allowlist gracefully."""
+        with patch("mcp_cursor_allowlist.mcp_server.get_current_allowlist") as mock_get_allowlist:
+            # Mock empty allowlist
+            mock_get_allowlist.return_value = {
+                "timestamp": "2025-10-14T12:00:00",
+                "source": "cursor_ide",
+                "allowlist": [],
+                "total_count": 0,
+            }
+
+            result = await handle_call_tool("sync_allowlist_to_cli", {})
+
+            assert len(result) == 1
+            data = json.loads(result[0].text)
+            assert data["success"] is False
+            assert "No commands in current allowlist" in data["error"]
 
     @pytest.mark.asyncio
     async def test_handle_call_tool_unknown_tool_raises_error(self):
@@ -302,7 +410,7 @@ class TestMCPIntegration:
 
             # Verify asyncio.run was called with main function
             mock_asyncio_run.assert_called_once()
-            args, kwargs = mock_asyncio_run.call_args
+            args, _kwargs = mock_asyncio_run.call_args
             assert len(args) == 1
             # Verify it's calling the main coroutine function
             assert hasattr(args[0], "__await__")

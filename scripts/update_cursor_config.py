@@ -9,7 +9,9 @@ Based on the pattern from mcp-location-server.
 
 import json
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict
 
@@ -33,6 +35,17 @@ def find_cursor_config_path() -> Path:
     return possible_paths[0]
 
 
+def _preserve_unreadable(config_path: Path) -> None:
+    """Copy an unreadable config to the system temp dir before it is replaced."""
+    try:
+        fd, name = tempfile.mkstemp(prefix="cursor-mcp.backup.", suffix=".json")
+        os.close(fd)
+        shutil.copyfile(config_path, name)
+        print(f"   The existing file will be replaced; a copy was saved to {name}")
+    except OSError as e:
+        print(f"   The existing file will be replaced and could not be saved: {e}")
+
+
 def update_cursor_config(python_path: str, project_path: str) -> None:
     """Update Cursor MCP configuration."""
     config_path = find_cursor_config_path()
@@ -44,10 +57,13 @@ def update_cursor_config(python_path: str, project_path: str) -> None:
     config: Dict[str, Any] = {}
     if config_path.exists():
         try:
-            with open(config_path, 'r') as f:
+            with open(config_path, 'r', encoding='utf-8') as f:
                 config = json.load(f)
-        except (json.JSONDecodeError, IOError):
-            print(f"Warning: Could not read existing config at {config_path}")
+            if not isinstance(config, dict):
+                raise ValueError("top-level JSON value is not an object")
+        except (ValueError, IOError) as e:
+            print(f"Warning: Could not read existing config at {config_path}: {e}")
+            _preserve_unreadable(config_path)
             config = {}
 
     # Ensure mcpServers section exists
@@ -66,7 +82,7 @@ def update_cursor_config(python_path: str, project_path: str) -> None:
 
     # Write the updated configuration
     try:
-        with open(config_path, 'w') as f:
+        with open(config_path, 'w', encoding='utf-8') as f:
             json.dump(config, f, indent=2)
         print(f"✅ Updated Cursor configuration at {config_path}")
         print(f"📍 Added MCP server: {server_name}")

@@ -132,11 +132,11 @@ Use `sync_allowlist_to_cli` to copy approved commands to Cursor CLI:
   "new_count": 15,
   "added_count": 5,
   "config_path": "/home/user/.cursor/cli-config.json",
-  "backup_path": "/tmp/cursor-cli-config.backup.20251014_120000.json"
+  "backup_path": "/tmp/cursor-cli-config.backup.20251014_120000.a1b2c3d4.json"
 }
 ```
 
-**Note:** Backups are stored in `/tmp/` for automatic system cleanup, preventing accumulation while still providing recovery during the session.
+**Note:** Backups are stored in the system temp directory (`/tmp/` on Linux) for automatic system cleanup, preventing accumulation while still providing recovery during the session.
 
 ## 📋 Make Targets
 
@@ -295,14 +295,14 @@ Syncs the Cursor UI allowlist to the global CLI configuration file (`~/.cursor/c
   "added_count": 5,
   "removed_count": 0,
   "config_path": "/home/user/.cursor/cli-config.json",
-  "backup_path": "/tmp/cursor-cli-config.backup.20251014_120000.json",
+  "backup_path": "/tmp/cursor-cli-config.backup.20251014_120000.a1b2c3d4.json",
   "synced_commands": ["Shell(ls)", "Shell(cat)", ...],
   "source_timestamp": "2025-10-14T12:00:00",
   "source": "cursor_ui_database"
 }
 ```
 
-**Backup Location:** Backups are stored in `/tmp/` to avoid accumulation and allow automatic system cleanup while remaining available for recovery during the session.
+**Backup Location:** Backups are stored in the system temp directory (`/tmp/` on Linux) to avoid accumulation and allow automatic system cleanup while remaining available for recovery during the session.
 
 **Modes:**
 - **merge**: Adds UI allowlist commands to existing CLI permissions (default)
@@ -336,9 +336,9 @@ Syncs the Cursor UI allowlist to the global CLI configuration file (`~/.cursor/c
 1. **Use Merge Mode First**: Start with merge mode to preserve existing CLI permissions
 2. **Reset with Care**: Reset mode removes all CLI permissions not in UI allowlist
 3. **Backups Enabled**: Always keep `create_backup: true` for safety
-4. **Review Changes**: Check `/tmp/cursor-cli-config.backup.*` if you need to revert changes
+4. **Review Changes**: Check `cursor-cli-config.backup.*` in the system temp directory if you need to revert changes
 5. **Sync Regularly**: Keep UI and CLI in sync as you approve new commands
-6. **Backup Cleanup**: Backups in `/tmp/` are automatically cleaned by the system
+6. **Backup Cleanup**: Backups in the system temp directory are automatically cleaned by the system
 
 ## 🔄 Development Workflow
 

@@ -73,8 +73,10 @@ def load_config() -> dict[str, Any]:
     try:
         if config_path.exists():
             logger.debug("Loading config from: %s", config_path)
-            with open(config_path) as f:
+            with open(config_path, encoding="utf-8") as f:
                 config = json.load(f)
+            if not isinstance(config, dict):
+                raise ValueError(f"config must be a JSON object, got {type(config).__name__}")
 
             # Validate required keys
             default_config = get_default_config()
@@ -99,7 +101,7 @@ def load_config() -> dict[str, Any]:
             logger.info("Created default config file")
             return config
 
-    except (OSError, json.JSONDecodeError) as e:
+    except (OSError, ValueError) as e:
         logger.error("Failed to load config from %s: %s", config_path, e)
         logger.info("Using default configuration in memory")
         return get_default_config()

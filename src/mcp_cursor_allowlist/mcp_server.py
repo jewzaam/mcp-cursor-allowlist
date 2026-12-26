@@ -71,7 +71,7 @@ def get_current_allowlist() -> dict[str, Any]:
         ) from e
     except Exception as e:
         # Log unexpected errors
-        logger.error("Unexpected error collecting allowlist data: %s", str(e))
+        logger.error("Unexpected error collecting allowlist data: %s", str(e), exc_info=True)
 
         # Raise a clear error to distinguish from empty allowlist
         raise RuntimeError(
@@ -146,7 +146,7 @@ def sync_allowlist_from_ui_to_cli(
             "error": f"Failed to update CLI config: {e}",
         }
     except Exception as e:
-        logger.error("Unexpected error syncing allowlist: %s", str(e))
+        logger.error("Unexpected error syncing allowlist: %s", str(e), exc_info=True)
         return {
             "success": False,
             "error": f"Unexpected error during sync: {e}",

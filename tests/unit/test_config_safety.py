@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import pytest
 
-from mcp_cursor_allowlist import cli_config, config as app_config
+from mcp_cursor_allowlist import cli_config
+from mcp_cursor_allowlist import config as app_config
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "update_cursor_config.py"
 

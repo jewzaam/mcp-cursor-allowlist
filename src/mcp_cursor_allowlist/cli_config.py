@@ -85,9 +85,7 @@ def create_backup(config_path: Path) -> Path | None:
 
     try:
         # mkstemp: unique name, mode 0600, never follows a pre-planted path
-        fd, name = tempfile.mkstemp(
-            prefix=backup_prefix, suffix=".json", dir=tempfile.gettempdir()
-        )
+        fd, name = tempfile.mkstemp(prefix=backup_prefix, suffix=".json", dir=tempfile.gettempdir())
         os.close(fd)
         backup_path = Path(name)
         shutil.copyfile(config_path, backup_path)

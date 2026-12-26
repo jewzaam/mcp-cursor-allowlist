@@ -115,9 +115,15 @@ def write_cli_config(config: dict[str, Any]) -> Path:
     config_path.parent.mkdir(parents=True, exist_ok=True)
 
     try:
-        # Serialize first so an unserializable config cannot truncate the file
+        # Serialize first so an unserializable config leaves no temp file
         text = json.dumps(config, indent=2)
-        config_path.write_text(text, encoding="utf-8")
+
+        # Write config to temporary file first (atomic operation)
+        temp_path = config_path.with_suffix(".tmp")
+        temp_path.write_text(text, encoding="utf-8")
+
+        # Move temporary file to final location (os.replace: atomic, Windows-safe)
+        os.replace(temp_path, config_path)
 
         logger.info("Successfully wrote CLI config to: %s", config_path)
         return config_path

@@ -74,3 +74,13 @@ def test_update_script_preserves_unreadable_config(tmp_path, capsys):
     finally:
         saved.unlink()
     assert "mcp-cursor-allowlist" in json.loads(bad.read_text(encoding="utf-8"))["mcpServers"]
+
+
+def test_write_cli_config_failed_swap_keeps_existing_config(tmp_path):
+    path = tmp_path / "cli-config.json"
+    path.write_text('{"a": 1}', encoding="utf-8")
+    with patch.object(cli_config, "get_cli_config_path", return_value=path):
+        with patch.object(cli_config.os, "replace", side_effect=OSError("boom")):
+            with pytest.raises(cli_config.CLIConfigError):
+                cli_config.write_cli_config({"a": 2})
+    assert json.loads(path.read_text(encoding="utf-8")) == {"a": 1}

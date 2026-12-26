@@ -88,7 +88,11 @@ def create_backup(config_path: Path) -> Path | None:
         fd, name = tempfile.mkstemp(prefix=backup_prefix, suffix=".json", dir=tempfile.gettempdir())
         os.close(fd)
         backup_path = Path(name)
-        shutil.copyfile(config_path, backup_path)
+        try:
+            shutil.copyfile(config_path, backup_path)
+        except OSError:
+            backup_path.unlink(missing_ok=True)  # no empty backup left behind
+            raise
         logger.info("Created backup: %s", backup_path)
         return backup_path
     except OSError as e:

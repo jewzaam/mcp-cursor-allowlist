@@ -84,3 +84,16 @@ def test_write_cli_config_failed_swap_keeps_existing_config(tmp_path):
             with pytest.raises(cli_config.CLIConfigError):
                 cli_config.write_cli_config({"a": 2})
     assert json.loads(path.read_text(encoding="utf-8")) == {"a": 1}
+
+
+def test_create_backup_removes_empty_file_when_copy_fails(tmp_path):
+    config = tmp_path / "cli-config.json"
+    config.write_text("{}", encoding="utf-8")
+    tmp = tmp_path / "systmp"
+    tmp.mkdir()
+    with (
+        patch.object(tempfile, "gettempdir", return_value=str(tmp)),
+        patch.object(cli_config.shutil, "copyfile", side_effect=OSError("disk full")),
+    ):
+        assert cli_config.create_backup(config) is None
+    assert list(tmp.iterdir()) == []
